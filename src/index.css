@@ -1,0 +1,275 @@
+:root {
+  --bg-gradient: linear-gradient(135deg, #09090b 0%, #171723 100%);
+  --glass-bg: rgba(30, 30, 40, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --accent-color: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-secondary: #38bdf8;
+  --code-bg: rgba(0, 0, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-gradient);
+  min-height: 100vh;
+  margin: 0;
+  padding: 40px 20px;
+  line-height: 1.6;
+}
+
+/* Custom Scrollbar for a premium feel */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* Base Wrap Styles for Glassmorphism */
+.editorWrap,
+.previewWrap {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+  transition: all 0.02s ease;
+  margin-bottom: 30px;
+}
+
+.editorWrap {
+  max-width: 600px;
+  margin: 0 auto 30px auto;
+}
+
+.previewWrap {
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 12px 20px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.toolbar i.fa-brands {
+  margin-right: 10px;
+  font-size: 1.2rem;
+  color: var(--accent-secondary);
+}
+
+.toolbar i.fa-solid {
+  margin-left: auto;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  transition: color 0.02s ease, transform 0.02s ease;
+}
+
+.toolbar i.fa-solid:hover {
+  color: var(--accent-color);
+  transform: scale(1.15);
+}
+
+textarea#editor {
+  width: 100%;
+  min-height: 250px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  border: none;
+  resize: vertical;
+  outline: none;
+  padding: 20px;
+}
+
+#preview {
+  padding: 30px;
+  overflow-wrap: break-word;
+}
+
+/* Maximized States */
+.maximized {
+  max-width: 95vw !important;
+  margin: 0 auto;
+}
+
+.editorWrap.maximized textarea {
+  min-height: 85vh;
+  resize: none;
+}
+
+.previewWrap.maximized {
+  min-height: 85vh;
+}
+
+.hide {
+  display: none !important;
+}
+
+/* Markdown Rendering Styles */
+#preview h1, #preview h2, #preview h3, #preview h4 {
+  color: #ffffff;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 700;
+}
+
+#preview h1 {
+  font-size: 2.2rem;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  padding-bottom: 0.3em;
+  background: -webkit-linear-gradient(45deg, var(--accent-secondary), var(--accent-hover));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+#preview h2 {
+  font-size: 1.8rem;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  padding-bottom: 0.3em;
+}
+
+#preview p {
+  margin-bottom: 1.2em;
+}
+
+#preview a {
+  color: var(--accent-secondary);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--accent-secondary);
+  transition: all 0.02s ease;
+}
+
+#preview a:hover {
+  color: var(--accent-hover);
+  border-bottom: 1px solid var(--accent-hover);
+}
+
+#preview code {
+  font-family: 'Fira Code', monospace;
+  background: var(--code-bg);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #fdba74;
+}
+
+#preview pre {
+  background: #111118;
+  padding: 1.5em;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  overflow-x: auto;
+  margin-bottom: 1.5em;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+}
+
+#preview pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: 0.9em;
+}
+
+#preview blockquote {
+  border-left: 4px solid var(--accent-color);
+  background: rgba(139, 92, 246, 0.08);
+  padding: 1em 1.5em;
+  margin: 1.5em 0;
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+#preview blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+#preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5em 0;
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#preview th, #preview td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+#preview th {
+  background: rgba(255,255,255,0.05);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+#preview tr:hover td {
+  background: rgba(255,255,255,0.02);
+}
+
+#preview img {
+  max-width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  margin: 1.5em auto;
+  display: block;
+}
+
+#preview ul, #preview ol {
+  margin-bottom: 1.5em;
+  padding-left: 2em;
+}
+
+#preview li {
+  margin-bottom: 0.5em;
+}
+
+@media screen and (max-width: 768px) {
+  body {
+    padding: 20px 10px;
+  }
+  
+  .editorWrap, .previewWrap {
+    width: 100%;
+  }
+  
+  #preview {
+    padding: 20px;
+  }
+}
