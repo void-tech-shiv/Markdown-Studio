@@ -1,16 +1,51 @@
-# React + Vite
+# Markdown Studio — Live Markdown Editor
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+![Markdown Studio concept cover](assets/cover.svg)
 
-Currently, two official plugins are available:
+A React and Vite Markdown writing workspace based on the original freeCodeCamp Markdown Previewer project. Write Markdown, preview formatted content, and export local documents.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**Status:** Implemented frontend prototype. Browser security regression tests, dependency audit, production build and live deployment are pending verification.
 
-## React Compiler
+## Features
+- Live GitHub-flavoured Markdown rendering using Marked.
+- DOMPurify sanitization before display, with a restricted preview policy.
+- Split, editor-only and preview-only workspace modes.
+- Bold, italic, code, heading and link formatting controls.
+- Local draft autosaving, character/word/line counts, clipboard copy and Markdown file export.
+- Prism highlighting for a limited set of built-in languages.
+- Responsive layout with accessible controls.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the ESLint configuration
+Use Node.js 22.12+ or Node.js 24.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite.
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+## Architecture
+- src/App.jsx — editor state, draft storage and workspace controls.
+- src/renderMarkdown.js — Marked parsing, DOMPurify sanitization and Prism highlighting.
+- src/editorLogic.js — formatting and document statistics.
+- src/index.css — responsive workspace design.
+- tests/editor.test.js — pure editor logic tests.
+- assets/cover.svg — concept artwork.
+
+## Security and limitations
+
+The original unsanitized rendering path has been replaced by a sanitized HTML pipeline. Interactive HTML, inline styles, user-controlled IDs and external preview images are restricted. External images are represented as text; the bundled project logo remains available. The freeCodeCamp editor and preview IDs are retained, but the external certification script is no longer loaded automatically. Certification compatibility is not verified.
+
+Drafts remain in browser storage, not a cloud account. Avoid storing sensitive text on shared devices. Clipboard access depends on browser permissions. Existing dependency versions are retained; run npm audit and browser security tests before production use. No live demo URL is listed until verified.
+
+### Manual security checks
+
+In a local browser, verify that script tags, event-handler attributes, javascript: links, iframe tags, and external image URLs do not execute or load in the preview. Verify ordinary Markdown headings, links, lists, tables and code blocks still render.

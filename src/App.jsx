@@ -1,154 +1,80 @@
-import React, { useState } from 'react';
-import { marked } from 'marked';
-import Prism from 'prismjs';
-import DOMPurify from 'dompurify';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { wrapSelection, stats, safeDraft } from './editorLogic';
+import { renderMarkdown } from './renderMarkdown';
+import 'prismjs/themes/prism-tomorrow.css';
 
-// Marked configuration
-marked.setOptions({
-  breaks: true,
-  highlight: function (code) {
-    return Prism.highlight(code, Prism.languages.javascript, 'javascript');
+const sample = "# Welcome to Markdown Studio\n\nWrite Markdown on the left and see the live preview on the right.\n\n## Formatting\n\n**Bold**, *italic*, ~~strikethrough~~ and `inline code`.\n\n> A little clarity goes a long way.\n\n- Live preview\n- Local draft saving\n- Markdown export\n\n[Learn Markdown](https://www.markdownguide.org/)\n\n| Feature | Status |\n| --- | --- |\n| Editor | Ready |\n| Preview | Ready |\n\n```javascript\nconst message = 'Hello, Markdown!';\nconsole.log(message);\n```\n\n![Markdown Studio logo](./markdown-studio.svg)\n";
+const key = 'markdown-studio-draft-v1';
+function initialDraft() {
+  try { return safeDraft(localStorage.getItem(key), sample); } catch { return sample; }
+}
+export default function App() {
+  const [markdown, setMarkdown] = useState(initialDraft);
+  const [mode, setMode] = useState('split');
+  const [notice, setNotice] = useState('');
+  const [storage, setStorage] = useState('Local draft');
+  const editor = useRef(null);
+  const counts = stats(markdown);
+  const preview = useMemo(() => {
+    try { return { html: renderMarkdown(markdown), error: false }; }
+    catch { return { html: '', error: true }; }
+  }, [markdown]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try { localStorage.setItem(key, markdown); setStorage('Draft saved locally'); }
+      catch { setStorage('Draft storage unavailable'); }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [markdown]);
+  function format(before, after, placeholder) {
+    const el = editor.current;
+    if (!el) return;
+    const result = wrapSelection(markdown, el.selectionStart, el.selectionEnd, before, after, placeholder);
+    if (result.text.length > 100000) { setNotice('Document limit reached.'); return; }
+    setMarkdown(result.text);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(result.start, result.end); });
   }
-});
-
-const renderer = new marked.Renderer();
-renderer.link = function (href, title, text) {
-  return `<a target="_blank" href="${href}">${text}</a>`;
-};
-
-const Toolbar = ({ title, icon, onClick, maximized }) => {
+  function download() {
+    const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'document.md'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice('Markdown export requested.');
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(markdown); setNotice('Markdown copied.'); }
+    catch { setNotice('Clipboard unavailable. Select and copy the editor text manually.'); }
+  }
+  function reset() {
+    if (window.confirm('Replace your current draft with the example?')) { setMarkdown(sample); setNotice('Example restored.'); }
+  }
   return (
-    <div className="toolbar">
-      <i className={icon} title="no-stack-dub-sack" />
-      {title}
-      <i
-        className={maximized ? 'fa fa-compress' : 'fa fa-arrows-alt'}
-        onClick={onClick}
-      />
-    </div>
-  );
-};
-
-const Editor = ({ markdown, onChange, maximized }) => {
-  return (
-    <textarea
-      id="editor"
-      value={markdown}
-      onChange={onChange}
-      className={maximized ? 'maximized' : ''}
-    />
-  );
-};
-
-const Preview = ({ markdown }) => {
-  const getMarkdownText = () => {
-    const rawMarkup = marked(markdown, { renderer: renderer });
-    const cleanMarkup = DOMPurify.sanitize(rawMarkup, {
-      USE_PROFILES: { html: true }
-    });
-    return { __html: rawMarkup }; // FCC doesn't strictly purify, we can just use marked directly for exact match.
-  };
-
-  return (
-    <div
-      id="preview"
-      dangerouslySetInnerHTML={{ __html: marked(markdown, { renderer: renderer }) }}
-    />
-  );
-};
-
-function App() {
-  const [markdown, setMarkdown] = useState(placeholder);
-  const [editorMaximized, setEditorMaximized] = useState(false);
-  const [previewMaximized, setPreviewMaximized] = useState(false);
-
-  const handleEditorMaximize = () => {
-    setEditorMaximized(!editorMaximized);
-  };
-
-  const handlePreviewMaximize = () => {
-    setPreviewMaximized(!previewMaximized);
-  };
-
-  const classes =
-    editorMaximized
-      ? ['editorWrap maximized', 'previewWrap hide', 'fa-solid fa-compress', 'fa-solid fa-expand']
-      : previewMaximized
-      ? ['editorWrap hide', 'previewWrap maximized', 'fa-solid fa-expand', 'fa-solid fa-compress']
-      : ['editorWrap', 'previewWrap', 'fa-solid fa-expand', 'fa-solid fa-expand'];
-
-  return (
-    <div>
-      <div className={classes[0]}>
-        <Toolbar
-          icon="fa-brands fa-free-code-camp"
-          title="Editor"
-          onClick={handleEditorMaximize}
-          maximized={editorMaximized}
-        />
-        <Editor
-          markdown={markdown}
-          onChange={(e) => setMarkdown(e.target.value)}
-          maximized={editorMaximized}
-        />
+    <main className="shell">
+      <header className="top"><span className="brand">MARKDOWN<span> / STUDIO</span></span><span className="eyebrow">LOCAL WRITING WORKSPACE</span></header>
+      <section className="intro"><p className="eyebrow">WRITE / PREVIEW / EXPORT</p><h1>From plain text to <span>clear ideas.</span></h1><p>A live Markdown workspace with local drafts and sanitized previews.</p></section>
+      <div className="toolbar workspace" aria-label="Workspace controls">
+        <div className="actions">{['split','editor','preview'].map(view => <button key={view} type="button" aria-pressed={mode === view} onClick={() => setMode(view)}>{view === 'split' ? 'Split view' : view === 'editor' ? 'Editor only' : 'Preview only'}</button>)}</div>
+        <div className="actions"><button type="button" onClick={copy}>Copy Markdown</button><button className="primary" type="button" onClick={download}>Export .md</button><button type="button" onClick={reset}>Restore example</button></div>
       </div>
-      <div className="converter" />
-      <div className={classes[1]}>
-        <Toolbar
-          icon="fa-brands fa-free-code-camp"
-          title="Previewer"
-          onClick={handlePreviewMaximize}
-          maximized={previewMaximized}
-        />
-        <Preview markdown={markdown} />
+      <div className={'layout ' + mode}>
+        <section className="panel" hidden={mode === 'preview'}>
+          <div className="panel-title"><h2><label htmlFor="editor">Editor</label></h2><span>{storage}</span></div>
+          <div className="toolbar actions" aria-label="Markdown formatting">
+            <button type="button" onClick={() => format('**','**','bold')}>Bold</button>
+            <button type="button" onClick={() => format('*','*','italic')}>Italic</button>
+            <button type="button" onClick={() => format('`','`','code')}>Code</button>
+            <button type="button" onClick={() => format('\n## ','\n','Heading')}>Heading</button>
+            <button type="button" onClick={() => format('[','](https://example.com)','link')}>Link</button>
+          </div>
+          <textarea id="editor" ref={editor} value={markdown} maxLength={100000} onChange={e => setMarkdown(e.target.value)} spellCheck={false} />
+          <div className="counts">{counts.words} words · {counts.characters} characters · {counts.lines} lines</div>
+        </section>
+        <section className="panel" hidden={mode === 'editor'}>
+          <div className="panel-title"><h2>Live preview</h2><span>Sanitized HTML</span></div>
+          {preview.error ? <p role="alert">Unable to render this document.</p> : <div id="preview" dangerouslySetInnerHTML={{ __html: preview.html }} />}
+        </section>
       </div>
-    </div>
+      <p className="status" role="status">{notice}</p>
+      <footer><p>Markdown Studio · Local drafts · External preview images blocked</p><a href="https://github.com/void-tech-shiv/Simple-React-Markdown-Previewer">View source</a></footer>
+    </main>
   );
 }
-
-const placeholder = `# Welcome to my React Markdown Previewer!
-
-## This is a sub-heading...
-### And here's some other cool stuff:
-
-Heres some code, \`<div></div>\`, between 2 backticks.
-
-\`\`\`
-// this is multi-line code:
-
-function example(firstLine, lastLine) {
-  if (firstLine == '\`\`\`' && lastLine == '\`\`\`') {
-    return multiLineCode;
-  }
-}
-\`\`\`
-
-You can also make text **bold**... whoa!
-Or _italic_.
-Or... wait for it... **_both!_**
-And feel free to go crazy ~~crossing stuff out~~.
-
-There's also [links](https://www.freecodecamp.org), and
-> Block Quotes!
-
-And if you want to get really crazy, even tables:
-
-Wild Header | Crazy Header | Another Header?
------------- | ------------- | -------------
-Your content can | be here, and it | can be here....
-And here. | Okay. | I think we get it.
-
-- And of course there are lists.
-  - Some are bulleted.
-     - With different indentation levels.
-        - That look like this.
-
-
-1. And there are numbered lists too.
-1. Use just 1s if you want!
-1. And last but not least, let's not forget embedded images:
-
-![freeCodeCamp Logo](https://cdn.freecodecamp.org/testable-projects-fcc/images/fcc_secondary.svg)
-`;
-
-export default App;
